@@ -5,6 +5,8 @@ Each view corresponds to one URL endpoint.  Views receive an HTTP request,
 interact with the database via models.py, and return an HTTP response.
 """
 
+from base64 import decode
+from tkinter import Image
 from django.shortcuts import render, redirect
 from django.http import (HttpResponse, HttpResponseForbidden,
                         HttpResponseBadRequest, JsonResponse)
@@ -162,13 +164,30 @@ def createQRCodeUpload(request):
     image = request.FILES.get("imageUpload")
     if image is None:
         return HttpResponseBadRequest("Missing imageUpload")
+    lecture = Lecture.objects.filter(lecture_date=dt.now(CDT).date()).first()
+    
+    qr_identifier = decodeQR(image)
+    if not qr_identifier:
+        return HttpResponseBadRequest("Invalid QR code")
+    
 
     QRCodeUpload.objects.create(
         student_id=request.user.studentprofile,
         image=image,
-        qr_identifier="",   # not decoded in HW5; uploaded_at fills itself in
+        qr_identifier=qr_identifier,
     )
-    return HttpResponse(status=200)
+    if lecture is None:
+        return JsonResponse({"error": "Invalid QR code"}, status=400)
+    return JsonResponse({"status": "ok"}, status=200)
+
+def decodeQR(image):
+    """Return the QR code text in an uploaded image, or None if there isn't one."""
+    try:
+        results = decode(Image.open(image))
+    except Exception:
+        results = []
+    image.seek(0)
+    return results[0].data.decode("utf-8") if results else None
 
 
 def dumpUploads(request):
