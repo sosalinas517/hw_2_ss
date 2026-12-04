@@ -18,7 +18,8 @@ from django.views.decorators.http import require_GET, require_POST
 from django.db import transaction, IntegrityError
 from django.http import JsonResponse
 from .models import Course, Lecture, QRCodeUpload, StudentProfile, InstructorProfile
-from datetime import datetime as dt
+from .models import decodeQR, getUploadsForCourse
+from datetime import datetime
 import zoneinfo
 import json
 import io
@@ -180,15 +181,6 @@ def createQRCodeUpload(request):
     if lecture is None:
         return JsonResponse({"error": "Invalid QR code"}, status=400)
     return JsonResponse({"status": "ok"}, status=200)
-
-def decodeQR(image):
-    """Return the QR code text in an uploaded image, or None if there isn't one."""
-    try:
-        results = decode(Image.open(image))
-    except Exception:
-        results = []
-    image.seek(0)
-    return results[0].data.decode("utf-8") if results else None
 
 
 def dumpUploads(request):
