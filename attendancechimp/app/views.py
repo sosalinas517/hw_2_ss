@@ -104,6 +104,8 @@ def createUser(request):
 # ---------------------------------------------------------------------------
 # HW5  — courses, lectures, QR uploads, dump
 # ---------------------------------------------------------------------------
+from datetime import datetime
+
 @csrf_exempt
 def createCourse(request):
     if not is_instructor(request.user):
@@ -111,29 +113,22 @@ def createCourse(request):
     if request.method != "POST":
         return HttpResponse(status=405)
 
-    day_keys = [("day-mon", "Mon"), ("day-tue", "Tue"), ("day-wed", "Wed"),
-                ("day-thu", "Thu"), ("day-fri", "Fri")]
-    days = [label for key, label in day_keys if key in request.POST]
-    if not days:
+    days = {k: f"day-{k}" in request.POST for k in ["mon", "tue", "wed", "thu", "fri"]}
+    if not any(days.values()):
         return HttpResponseBadRequest("Select at least one day")
 
     name = request.POST["course-name"]
     if Course.objects.filter(course_name=name).exists():
         return HttpResponse("Course name already exists", status=409)
 
-    schedule = (f"{','.join(days)} "
-                f"{request.POST['start-time']}-{request.POST['end-time']}")
     Course.objects.create(
-    course_name=name,
-    instructor_id=request.user.instructorprofile,
-    mon="day-mon" in request.POST,
-    tue="day-tue" in request.POST,
-    wed="day-wed" in request.POST,
-    thu="day-thu" in request.POST,
-    fri="day-fri" in request.POST,
-    start_time=dt.strptime(request.POST["start-time"], "%H:%M").time(),
-    end_time=dt.strptime(request.POST["end-time"], "%H:%M").time(),
-)
+        course_name=name,
+        instructor_id=request.user.instructorprofile,
+        start_time=datetime.strptime(request.POST["start-time"], "%H:%M").time(),
+        end_time=datetime.strptime(request.POST["end-time"], "%H:%M").time(),
+        **days,
+    )
+    return HttpResponse(status=200)
 
 
 @csrf_exempt
