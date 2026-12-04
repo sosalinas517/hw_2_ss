@@ -18,6 +18,8 @@ Entities
 
 from django.db import models
 from django.contrib.auth.models import User
+from PIL import Image
+from pyzbar.pyzbar import decode
 
 import logging
 import string
@@ -112,6 +114,15 @@ def getUploadsForCourse(course):
         if c.meets_on_day(local.weekday()) and c.start_time <= local.time() <= c.end_time:
             result.append(u)
     return result
+
+def decodeQR(image):
+    """Return the QR code text in an uploaded image, or None if there isn't one."""
+    try:
+        results = decode(Image.open(image))
+    except Exception:  # not a valid image
+        results = []
+    image.seek(0)  # rewind so the file can still be saved afterwards
+    return results[0].data.decode("utf-8") if results else None
 
 # ---------------------------------------------------------------------------
 # Helper / API functions
