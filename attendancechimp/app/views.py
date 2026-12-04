@@ -6,7 +6,8 @@ interact with the database via models.py, and return an HTTP response.
 """
 
 from base64 import decode
-from tkinter import Image
+from PIL import Image
+from pyzbar.pyzbar import decode
 from django.shortcuts import render, redirect
 from django.http import (HttpResponse, HttpResponseForbidden,
                         HttpResponseBadRequest, JsonResponse)
