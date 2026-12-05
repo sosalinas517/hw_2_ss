@@ -161,18 +161,18 @@ def createQRCodeUpload(request):
     image = request.FILES.get("imageUpload")
     if image is None:
         return HttpResponseBadRequest("Missing imageUpload")
-    lecture = Lecture.objects.filter(lecture_date=dt.now(CDT).date()).first()
-    
-    qr_identifier = decodeQR(image)
-    if not qr_identifier:
-        return HttpResponseBadRequest("Invalid QR code")
-    
 
+    qr = decodeQR(image)
+    lecture = Lecture.objects.filter(qr_identifier=qr).first() if qr else None
+
+    # stored either way, so invalid uploads are still recorded for auditing
     QRCodeUpload.objects.create(
         student_id=request.user.studentprofile,
         image=image,
-        qr_identifier=qr_identifier,
+        qr_identifier=qr or "",
+        lecture_id=lecture,
     )
+
     if lecture is None:
         return JsonResponse({"error": "Invalid QR code"}, status=400)
     return JsonResponse({"status": "ok"}, status=200)
