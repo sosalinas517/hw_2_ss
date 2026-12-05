@@ -143,10 +143,15 @@ def createLecture(request):
     except Course.DoesNotExist:
         return HttpResponseBadRequest("No such course")
 
+    # use qrdata if provided, otherwise 16 random letters/digits
+    qr_identifier = request.POST.get("qrdata") or "".join(
+        random.choices(string.ascii_letters + string.digits, k=16)
+    )
+
     Lecture.objects.create(
         course_id=course,
         lecture_date=datetime.now(CDT).date(),
-        qr_identifier="".join(random.choices(string.ascii_letters + string.digits, k=20)),
+        qr_identifier=qr_identifier,
     )
     return HttpResponse(status=200)
 
